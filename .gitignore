@@ -1,0 +1,27 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# Data
+data/raw/
+data/processed/
+
+# Vector database
+qdrant_storage/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
