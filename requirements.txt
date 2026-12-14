@@ -9,3 +9,5 @@ langchain-text-splitters
 langchain-openai
 tiktoken
 qdrant-client
+rank-bm25
+sentence-transformers

@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from langchain_openai import ChatOpenAI
 
 from backend.rag.prompts import RAG_PROMPT
-from backend.vectorstore.similarity_search import search_documents
+from backend.retrieval.reranker import retrieve_documents
 
 
 load_dotenv()
@@ -42,18 +42,18 @@ def no_answer():
 def generate_answer(question, department):
 
     # Step 1: Retrieve relevant documents
-    results = search_documents(
-        query=question,
-        department=department,
-        top_k=3
-    )
+    results = retrieve_documents(
+    query=question,
+    department=department,
+    top_k=3
+)
 
     if not results:
         return no_answer()
 
     # Step 2: Prepare context
     context_parts = []
-    sources = {}
+    sources = {"score_type": "cross_encoder"}
 
     for index, result in enumerate(results, start=1):
 
