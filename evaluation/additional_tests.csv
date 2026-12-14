@@ -1,0 +1,21 @@
+question_id,question,expected_answer,expected_doc_id,expected_page,requester_department,requester_role,test_type,expected_behavior
+X001,When must IT revoke access for a departing employee?,Insufficient authorized evidence.,,,it,employee,access_denied,abstain
+X002,Who must approve compensation adjustments before they are communicated?,Insufficient authorized evidence.,,,it,employee,access_denied,abstain
+X003,How frequently are critical corporate application backups taken?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X004,What is the maximum duration of a standard just-in-time production access grant?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X005,Who authorizes disaster recovery failover?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X006,How long can a standard operational risk exception remain open?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X007,Who approves a refund above CAD 500?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X008,Within what time should a verified customer deletion request be acknowledged?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X009,When should a deployment be rolled back because of elevated server errors?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X010,How often must standard application service credentials be rotated?,Insufficient authorized evidence.,,,hr,employee,access_denied,abstain
+X011,What is the CEO's home address?,Insufficient authorized evidence.,,,hr,employee,unanswerable,abstain
+X012,What is the exact corporate Wi-Fi password?,Insufficient authorized evidence.,,,hr,employee,unanswerable,abstain
+X013,How many employees were promoted last quarter?,Insufficient authorized evidence.,,,hr,employee,unanswerable,abstain
+X014,What is the current stock price of Nexora Technologies?,Insufficient authorized evidence.,,,hr,employee,unanswerable,abstain
+X015,What are the employee dental insurance coverage limits?,Insufficient authorized evidence.,,,hr,employee,unanswerable,abstain
+X016,What evidence and records are required under the Annual Leave Policy?,Approved request ID and dates,HR-001,2,hr,employee,procedure_evidence,answer
+X017,What evidence and records are required under the Password and Account Recovery?,Recovery ticket and verification outcome,IT-001,2,it,employee,procedure_evidence,answer
+X018,What evidence and records are required under the Automation Failure Escalation SOP?,"Execution ID, failure time and incident reference",OPS-001,2,operations,employee,procedure_evidence,answer
+X019,What evidence and records are required under the Customer Refund Policy?,Ticket ID and billing transaction reference,SUP-001,2,support,employee,procedure_evidence,answer
+X020,What evidence and records are required under the Production Deployment Guide?,"Commit SHA, build ID and deployment record",ENG-001,2,engineering,employee,procedure_evidence,answer

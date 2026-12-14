@@ -5,3 +5,6 @@ pydantic
 pytest
 httpx
 pymupdf
+langchain-text-splitters
+langchain-openai
+tiktoken
