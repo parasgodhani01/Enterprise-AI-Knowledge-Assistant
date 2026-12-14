@@ -7,6 +7,14 @@ from langchain_openai import ChatOpenAI
 from backend.rag.prompts import RAG_PROMPT
 from backend.retrieval.reranker import retrieve_documents
 
+from backend.guardrails.input_guard import (
+    validate_input,
+    is_suspicious,
+    contains_secret
+)
+
+from backend.guardrails.output_guard import verify_grounding
+
 
 load_dotenv()
 
@@ -41,20 +49,36 @@ def no_answer():
 
 def generate_answer(question, department):
 
-    # Step 1: Retrieve relevant documents
+    # 1. Input guardrails
+    if not validate_input(question):
+
+        return {
+            "answer": "I cannot process this request.",
+            "sources": []
+        }
+
+    # 2. Retrieve documents
     results = retrieve_documents(
-    query=question,
-    department=department,
-    top_k=3
-)
+        query=question,
+        department=department,
+        top_k=3
+    )
+
+    # 3. Filter retrieved content
+    results = [
+        result for result in results
+        if not is_suspicious(result.payload["text"])
+        and not contains_secret(result.payload["text"])
+    ]
 
     if not results:
         return no_answer()
 
-    # Step 2: Prepare context
     context_parts = []
-    sources = {"score_type": "cross_encoder"}
+    sources = {}
+    evidence = {}
 
+    # 4. Prepare context
     for index, result in enumerate(results, start=1):
 
         payload = result.payload
@@ -66,25 +90,28 @@ def generate_answer(question, department):
             f"Content: {payload['text']}"
         )
 
+        evidence[index] = payload["text"]
+
         sources[index] = {
             "doc_id": payload["doc_id"],
             "title": payload["title"],
             "page": payload["page"],
-            "score": round(result.score, 4)
+            "score": round(result.score, 4),
+            "score_type": "cross_encoder"
         }
 
     context = "\n\n".join(context_parts)
 
-    # Step 3: Generate answer
+    # 5. Generate answer
     response = chain.invoke({
         "context": context,
         "question": question
     })
 
-    # Step 4: Validate response
     if not response or not response.answerable:
         return no_answer()
 
+    # 6. Validate citations
     if not response.source_ids:
         return no_answer()
 
@@ -94,12 +121,28 @@ def generate_answer(question, department):
     ):
         return no_answer()
 
-    # Step 5: Return answer and verified source IDs
+    source_ids = list(dict.fromkeys(response.source_ids))
+
+    # 7. Verify answer grounding
+    grounded = verify_grounding(
+        llm=llm,
+        question=question,
+        answer=response.answer,
+        evidence=[
+            evidence[source_id]
+            for source_id in source_ids
+        ]
+    )
+
+    if not grounded:
+        return no_answer()
+
+    # 8. Return validated answer
     return {
         "answer": response.answer,
         "sources": [
             sources[source_id]
-            for source_id in dict.fromkeys(response.source_ids)
+            for source_id in source_ids
         ]
     }
 
