@@ -7,14 +7,11 @@ from backend.database.connection import SessionLocal
 from backend.database.models import Conversation, Message, utc_now
 
 
-DEMO_USER = "engineering-demo-user"
-
-
-def get_owned_conversation(db, conversation_id):
+def get_owned_conversation(db, conversation_id, owner_id):
 
     conversation = db.get(Conversation, conversation_id)
 
-    if not conversation or conversation.owner_id != DEMO_USER:
+    if not conversation or conversation.owner_id != owner_id:
         raise HTTPException(
             status_code=404,
             detail="Conversation not found"
@@ -23,7 +20,13 @@ def get_owned_conversation(db, conversation_id):
     return conversation
 
 
-def save_conversation(question, answer, sources, conversation_id=None):
+def save_conversation(
+    question,
+    answer,
+    sources,
+    owner_id,
+    conversation_id=None
+):
 
     with SessionLocal() as db:
 
@@ -33,7 +36,7 @@ def save_conversation(question, answer, sources, conversation_id=None):
 
             conversation = Conversation(
                 id=conversation_id,
-                owner_id=DEMO_USER,
+                owner_id=owner_id,
                 title=question[:80]
             )
 
@@ -43,7 +46,7 @@ def save_conversation(question, answer, sources, conversation_id=None):
         else:
 
             conversation = get_owned_conversation(
-                db, conversation_id
+                db, conversation_id, owner_id
             )
 
         db.add_all([
@@ -68,13 +71,13 @@ def save_conversation(question, answer, sources, conversation_id=None):
     return conversation_id
 
 
-def list_conversations():
+def list_conversations(owner_id):
 
     with SessionLocal() as db:
 
         conversations = db.scalars(
             select(Conversation)
-            .where(Conversation.owner_id == DEMO_USER)
+            .where(Conversation.owner_id == owner_id)
             .order_by(Conversation.updated_at.desc())
         ).all()
 
@@ -87,11 +90,13 @@ def list_conversations():
         ]
 
 
-def get_messages(conversation_id):
+def get_messages(conversation_id, owner_id):
 
     with SessionLocal() as db:
 
-        get_owned_conversation(db, conversation_id)
+        get_owned_conversation(
+            db, conversation_id, owner_id
+        )
 
         messages = db.scalars(
             select(Message)

@@ -9,6 +9,7 @@ export interface Source {
 export interface ChatResponse {
   answer: string;
   sources: Source[];
+  conversation_id: string | null;
 }
 
 export interface Message {
@@ -16,4 +17,9 @@ export interface Message {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
 }

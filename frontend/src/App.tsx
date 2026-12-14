@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   BrainCircuit,
@@ -11,75 +10,133 @@ import {
   MessageSquare
 } from "lucide-react";
 
-import { sendMessage } from "./services/api";
-import type { Message } from "./types/chat";
+import {
+  sendMessage,
+  getConversations,
+  getMessages
+} from "./services/api";
+
+import type {
+  Message,
+  Conversation
+} from "./types/chat";
+
+import EmployeeProfile from "./components/EmployeeProfile";
 
 
-function App() {
+interface AppProps {
+  email: string;
+  onSignOut?: () => void;
+}
 
-  const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+
+const suggestedQuestions = [
+  "What is our refund policy?",
+  "How many paid vacation days do I get?",
+  "What is the minimum password length?",
+  "How do I escalate a failed automation?"
+];
+
+
+function App({ email, onSignOut }: AppProps) {
+
+  const [messages, setMessages] =
+    useState<Message[]>([]);
+
+  const [input, setInput] = useState("");
+
   const [loading, setLoading] = useState(false);
+
   const [error, setError] = useState("");
 
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [conversationId, setConversationId] =
+    useState<string | null>(null);
 
-  const suggestions = [
-    "What is our refund policy?",
-    "How many paid vacation days do I get?",
-    "What is the minimum password length?",
-    "How do I escalate a failed automation?"
-  ];
+  const [conversations, setConversations] =
+    useState<Conversation[]>([]);
+
+  const messagesEndRef =
+    useRef<HTMLDivElement>(null);
+
+
+  // Load conversation history
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
+    let active = true;
+
+    getConversations()
+      .then((history) => {
+        if (active) {
+          setConversations(history);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError("Unable to load conversation history.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+
+  // Automatically scroll to the latest message
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
       behavior: "smooth"
     });
   }, [messages, loading]);
 
 
-  async function handleSubmit(e: FormEvent) {
+  // Refresh conversation history
 
-    e.preventDefault();
+  async function refreshHistory() {
+    try {
+      const history = await getConversations();
 
-    const input = question.trim();
+      setConversations(history);
 
-    if (!input || loading) return;
+    } catch {
+      setError("Unable to refresh conversation history.");
+    }
+  }
 
-    setMessages(previous => [
-      ...previous,
-      {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: input
-      }
-    ]);
 
-    setQuestion("");
+  // Start a new conversation
+
+  function newChat() {
+
+    if (loading) return;
+
+    setMessages([]);
+    setConversationId(null);
+    setInput("");
+    setError("");
+  }
+
+
+  // Open an existing conversation
+
+  async function openChat(id: string) {
+
+    if (loading) return;
+
     setLoading(true);
     setError("");
 
     try {
 
-      const response = await sendMessage(input);
+      const history = await getMessages(id);
 
-      setMessages(previous => [
-        ...previous,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: response.answer,
-          sources: response.sources
-        }
-      ]);
+      setMessages(history);
+      setConversationId(id);
 
     } catch {
 
-      setError(
-        "Unable to get an answer. Please check the backend and try again."
-      );
-
-      setQuestion(input);
+      setError("Unable to load conversation.");
 
     } finally {
 
@@ -88,29 +145,98 @@ function App() {
   }
 
 
-  function newChat() {
+  // Send a question to FastAPI
 
-    setMessages([]);
-    setQuestion("");
+  async function handleSend(question: string) {
+
+    const text = question.trim();
+
+    if (!text || loading) return;
+
     setError("");
+    setLoading(true);
+    setInput("");
+
+    const userMessage: Message = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: text,
+      sources: []
+    };
+
+    setMessages((previous) => [
+      ...previous,
+      userMessage
+    ]);
+
+    try {
+
+      const response = await sendMessage(
+        text,
+        conversationId
+      );
+
+      const assistantMessage: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: response.answer,
+        sources: response.sources
+      };
+
+      setMessages((previous) => [
+        ...previous,
+        assistantMessage
+      ]);
+
+      setConversationId(
+        response.conversation_id
+      );
+
+      await refreshHistory();
+
+    } catch {
+
+      setMessages((previous) =>
+        previous.filter(
+          (message) => message.id !== userMessage.id
+        )
+      );
+
+      setInput(text);
+
+      setError(
+        "Unable to process your question. Please try again."
+      );
+
+    } finally {
+
+      setLoading(false);
+    }
   }
 
 
   return (
 
-    <div className="flex h-dvh bg-slate-950 text-white">
+    <div className="flex h-screen overflow-hidden
+                    bg-slate-950 text-white">
 
-      {/* Sidebar */}
+      {/* SIDEBAR */}
 
-      <aside className="hidden md:flex w-64 shrink-0 flex-col
+      <aside className="w-64 shrink-0 bg-slate-900
                         border-r border-slate-800
-                        bg-slate-900 p-5">
+                        flex flex-col p-5">
+
+        {/* Logo */}
 
         <div className="flex items-center gap-3 mb-8">
 
-          <BrainCircuit className="text-indigo-400" />
+          <BrainCircuit
+            className="text-indigo-400"
+            size={30}
+          />
 
           <div>
+
             <h1 className="text-xl font-bold">
               Nexora AI
             </h1>
@@ -118,156 +244,203 @@ function App() {
             <p className="text-xs text-slate-400">
               Enterprise Workspace
             </p>
+
           </div>
 
         </div>
+
+
+        {/* New Chat */}
 
         <button
           onClick={newChat}
           disabled={loading}
-          className="flex items-center justify-center gap-2
-                     bg-indigo-600 hover:bg-indigo-500
-                     rounded-lg p-3"
+          className="flex items-center justify-center
+                     gap-2 bg-indigo-600
+                     hover:bg-indigo-700
+                     rounded-lg py-3 mb-8
+                     disabled:opacity-50"
         >
           <Plus size={18} />
+
           New Chat
+
         </button>
 
-        <div className="mt-8">
 
-          <p className="text-xs text-slate-500 mb-4">
-            WORKSPACE
-          </p>
+        {/* Workspace */}
 
-          <div className="flex items-center gap-3
-                          bg-slate-800 rounded-lg p-3">
+        <p className="text-xs text-slate-500 mb-3">
+          WORKSPACE
+        </p>
 
-            <MessageSquare size={18} />
+        <div className="flex items-center gap-3
+                        bg-slate-800 rounded-lg
+                        p-3 mb-6">
 
-            AI Assistant
+          <MessageSquare size={18} />
 
-          </div>
+          AI Assistant
 
         </div>
 
-        <div className="mt-8">
 
-          <p className="text-xs text-slate-500 mb-3">
-            SUGGESTED QUESTIONS
-          </p>
+        {/* Suggested Questions */}
 
-          {suggestions.map(item => (
+        <p className="text-xs text-slate-500 mb-3">
+          SUGGESTED QUESTIONS
+        </p>
+
+        <div className="space-y-2 mb-6">
+
+          {suggestedQuestions.map((question) => (
 
             <button
-              key={item}
+              key={question}
               disabled={loading}
-              onClick={() => setQuestion(item)}
-              className="block text-left text-sm text-slate-400
-                         hover:bg-slate-800 rounded-lg
-                         p-3 w-full"
+              onClick={() => handleSend(question)}
+              className="text-left text-sm
+                         text-slate-400
+                         hover:bg-slate-800
+                         hover:text-white
+                         rounded-lg p-2 w-full
+                         disabled:opacity-50"
             >
-              {item}
+              {question}
+
             </button>
 
           ))}
 
         </div>
 
-        <div className="mt-auto border-t
-                        border-slate-800 pt-5">
 
-          <p>Employee</p>
+        {/* Conversation History */}
 
-          <p className="text-sm text-slate-400">
-            Engineering Department · Demo
-          </p>
+        <p className="text-xs text-slate-500 mb-3">
+          CHAT HISTORY
+        </p>
+
+        <div className="flex-1 min-h-0
+                        overflow-y-auto space-y-2">
+
+          {conversations.length === 0 && (
+
+            <p className="text-xs text-slate-500 p-2">
+              No conversations yet.
+            </p>
+
+          )}
+
+          {conversations.map((conversation) => (
+
+            <button
+              key={conversation.id}
+              disabled={loading}
+              onClick={() => openChat(conversation.id)}
+              className={`flex items-center gap-2
+                          w-full text-left text-sm
+                          p-3 rounded-lg
+                          disabled:opacity-50
+                          ${
+                            conversationId === conversation.id
+                              ? "bg-slate-700 text-white"
+                              : "text-slate-400 hover:bg-slate-800"
+                          }`}
+            >
+
+              <MessageSquare
+                size={16}
+                className="shrink-0"
+              />
+
+              <span className="truncate">
+                {conversation.title}
+              </span>
+
+            </button>
+
+          ))}
+
+        </div>
+
+
+        {/* Authenticated Employee Profile */}
+
+        <div className="mt-4">
+
+          <EmployeeProfile
+            email={email}
+            onSignOut={onSignOut}
+          />
 
         </div>
 
       </aside>
 
 
-      {/* Main chat area */}
+      {/* MAIN CHAT AREA */}
 
-      <main className="flex flex-col flex-1 min-w-0">
+      <main className="flex-1 min-w-0
+                       flex flex-col">
+
+
+        {/* Header */}
 
         <header className="border-b border-slate-800
-                           px-6 py-4 flex justify-between">
+                           px-6 py-4">
 
-          <div>
+          <h2 className="font-semibold text-lg">
+            Knowledge Assistant
+          </h2>
 
-            <h2 className="text-lg font-semibold">
-              Knowledge Assistant
-            </h2>
-
-            <p className="text-sm text-slate-400">
-              Powered by Enterprise RAG
-            </p>
-
-          </div>
-
-          <button
-            onClick={newChat}
-            disabled={loading}
-            className="md:hidden text-indigo-400"
-            aria-label="New chat"
-          >
-            <Plus />
-          </button>
+          <p className="text-sm text-slate-400">
+            Powered by Enterprise RAG
+          </p>
 
         </header>
 
 
-        <section className="flex-1 overflow-y-auto p-6">
+        {/* Messages */}
 
-          <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex-1 overflow-y-auto
+                        px-6 py-8">
 
-            {messages.length === 0 && (
+          <div className="max-w-4xl mx-auto space-y-8">
 
-              <div className="text-center py-20">
+
+            {/* Welcome Screen */}
+
+            {messages.length === 0 && !loading && (
+
+              <div className="text-center mt-24">
 
                 <BrainCircuit
-                  size={52}
+                  size={55}
                   className="mx-auto text-indigo-400 mb-5"
                 />
 
-                <h1 className="text-3xl font-bold">
-                  How can I help you?
-                </h1>
+                <h2 className="text-3xl font-bold mb-3">
+                  Welcome to Nexora AI
+                </h2>
 
-                <p className="text-slate-400 mt-3">
+                <p className="text-slate-400">
                   Ask questions about company policies,
-                  procedures and technical documentation.
+                  procedures and internal documentation.
                 </p>
-
-                <div className="grid sm:grid-cols-2 gap-3 mt-8">
-
-                  {suggestions.map(item => (
-
-                    <button
-                      key={item}
-                      onClick={() => setQuestion(item)}
-                      className="border border-slate-800
-                                 hover:bg-slate-800
-                                 rounded-xl p-4 text-sm"
-                    >
-                      {item}
-                    </button>
-
-                  ))}
-
-                </div>
 
               </div>
 
             )}
 
 
-            {messages.map(message => (
+            {/* Render Messages */}
+
+            {messages.map((message) => (
 
               <div
                 key={message.id}
-                className={`flex gap-3 ${
+                className={`flex items-start gap-3 ${
                   message.role === "user"
                     ? "justify-end"
                     : "justify-start"
@@ -277,59 +450,88 @@ function App() {
                 {message.role === "assistant" && (
 
                   <BrainCircuit
-                    className="text-indigo-400 shrink-0 mt-2"
+                    size={24}
+                    className="text-indigo-400
+                               mt-2 shrink-0"
                   />
 
                 )}
 
-                <div className={`rounded-xl p-4 max-w-[85%] ${
-                  message.role === "user"
-                    ? "bg-indigo-600"
-                    : "bg-slate-900 border border-slate-800"
-                }`}>
 
-                  <p className="whitespace-pre-wrap leading-relaxed">
+                <div
+                  className={`max-w-[85%] rounded-xl
+                              p-4 text-sm ${
+                    message.role === "user"
+                      ? "bg-indigo-600"
+                      : "bg-slate-900 border border-slate-800"
+                  }`}
+                >
+
+                  <p className="whitespace-pre-wrap
+                                leading-relaxed break-words">
 
                     {message.content}
 
                   </p>
 
-                  {!!message.sources?.length && (
 
-                    <div className="mt-5 space-y-2">
+                  {/* Supporting Sources */}
 
-                      <p className="text-xs text-slate-400">
+                  {message.sources && message.sources.length > 0 && (
+
+                    <div className="mt-5">
+
+                      <p className="text-xs
+                                    text-slate-400 mb-2">
+
                         SUPPORTING SOURCES
+
                       </p>
 
-                      {message.sources.map((source, index) => (
+                      <div className="space-y-2">
 
-                        <div
-                          key={`${source.doc_id}-${source.page}-${index}`}
-                          className="flex items-center gap-3
-                                     bg-slate-800 rounded-lg p-3"
-                        >
+                        {message.sources.map(
+                          (source, index) => (
 
-                          <FileText
-                            size={20}
-                            className="text-indigo-400 shrink-0"
-                          />
+                            <div
+                              key={index}
+                              className="flex items-center
+                                         gap-3 bg-slate-800
+                                         rounded-lg p-3"
+                            >
 
-                          <div>
+                              <FileText
+                                size={20}
+                                className="text-indigo-400
+                                           shrink-0"
+                              />
 
-                            <p className="text-sm font-medium">
-                              {source.title}
-                            </p>
+                              <div>
 
-                            <p className="text-xs text-slate-400">
-                              {source.doc_id} · Page {source.page}
-                            </p>
+                                <p className="text-sm
+                                              text-white">
 
-                          </div>
+                                  {source.title}
 
-                        </div>
+                                </p>
 
-                      ))}
+                                <p className="text-xs
+                                              text-slate-400">
+
+                                  {source.doc_id}
+                                  {" · Page "}
+                                  {source.page}
+
+                                </p>
+
+                              </div>
+
+                            </div>
+
+                          )
+                        )}
+
+                      </div>
 
                     </div>
 
@@ -337,9 +539,13 @@ function App() {
 
                 </div>
 
+
                 {message.role === "user" && (
 
-                  <User className="shrink-0 mt-2" />
+                  <User
+                    size={22}
+                    className="mt-2 shrink-0"
+                  />
 
                 )}
 
@@ -348,82 +554,103 @@ function App() {
             ))}
 
 
+            {/* Loading Indicator */}
+
             {loading && (
 
               <div className="flex items-center gap-3
                               text-slate-400">
 
                 <LoaderCircle
-                  className="animate-spin text-indigo-400"
+                  size={22}
+                  className="animate-spin
+                             text-indigo-400"
                 />
 
-                Searching company documents...
+                Processing...
 
               </div>
 
             )}
 
+
+            {/* Error Message */}
 
             {error && (
 
-              <div role="alert" className="rounded-lg
-                                          bg-red-950
-                                          text-red-300 p-4">
+              <div className="bg-red-950
+                              border border-red-900
+                              text-red-300
+                              rounded-lg p-4">
+
                 {error}
+
               </div>
 
             )}
 
-            <div ref={bottomRef} />
+
+            <div ref={messagesEndRef} />
 
           </div>
 
-        </section>
+        </div>
 
 
-        {/* Message input */}
+        {/* Chat Input */}
 
-        <footer className="border-t border-slate-800 p-5">
+        <footer className="border-t border-slate-800
+                           p-5">
 
           <form
-            onSubmit={handleSubmit}
-            className="max-w-3xl mx-auto flex items-center
-                       gap-3 bg-slate-900 border
-                       border-slate-700 rounded-xl p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSend(input);
+            }}
+            className="max-w-4xl mx-auto"
           >
 
-            <input
-              value={question}
-              onChange={e => setQuestion(e.target.value)}
-              placeholder="Ask about company policies..."
-              aria-label="Your question"
-              maxLength={2000}
-              disabled={loading}
-              className="flex-1 min-w-0 bg-transparent
-                         outline-none px-2"
-            />
+            <div className="flex items-center
+                            bg-slate-900
+                            border border-slate-700
+                            rounded-xl p-3">
 
-            <button
-              type="submit"
-              disabled={loading || !question.trim()}
-              aria-label="Send message"
-              className="bg-indigo-600 hover:bg-indigo-500
-                         disabled:opacity-40 rounded-lg p-3"
-            >
+              <input
+                type="text"
+                value={input}
+                disabled={loading}
+                onChange={(event) =>
+                  setInput(event.target.value)
+                }
+                placeholder="Ask about company policies..."
+                className="flex-1 min-w-0 bg-transparent
+                           outline-none text-sm px-2"
+              />
 
-              <Send size={20} />
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="bg-indigo-600
+                           hover:bg-indigo-700
+                           disabled:opacity-40
+                           rounded-lg p-3"
+              >
 
-            </button>
+                <Send size={18} />
+
+              </button>
+
+            </div>
+
+            <p className="text-xs text-slate-500
+                          text-center mt-3">
+
+              AI answers may contain errors.
+              Verify supporting sources.
+
+            </p>
 
           </form>
-
-          <p className="text-xs text-center
-                        text-slate-500 mt-3">
-
-            AI answers may contain errors.
-            Verify supporting sources.
-
-          </p>
 
         </footer>
 

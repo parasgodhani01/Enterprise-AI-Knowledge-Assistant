@@ -15,6 +15,13 @@ from backend.database.chat_history import (
 from backend.rag.conversation_context import rewrite_question
 from backend.guardrails.input_guard import validate_input
 
+from fastapi import Depends
+
+from backend.auth.security import (
+    Employee,
+    get_current_user
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +40,7 @@ app.add_middleware(
     ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"]
+    allow_headers=["Content-Type", "Authorization"]
 )
 
 
@@ -55,22 +62,29 @@ def health_check():
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
-
-    if not validate_input(request.question):
-
-        return {
-            "answer": "I cannot process this request.",
-            "sources": [],
-            "conversation_id": request.conversation_id
-        }
+def chat(
+    request: ChatRequest,
+    user: Employee = Depends(get_current_user)
+):
 
     try:
 
         history = []
 
         if request.conversation_id:
-            history = get_messages(request.conversation_id)
+
+            history = get_messages(
+                request.conversation_id,
+                user.owner_id
+            )
+
+        if not validate_input(request.question):
+
+            return {
+                "answer": "I cannot process this request.",
+                "sources": [],
+                "conversation_id": request.conversation_id
+            }
 
         standalone_question = rewrite_question(
             request.question,
@@ -79,13 +93,14 @@ def chat(request: ChatRequest):
 
         result = generate_answer(
             question=standalone_question,
-            department="engineering"
+            department=user.department
         )
 
         conversation_id = save_conversation(
             question=request.question,
             answer=result["answer"],
             sources=result["sources"],
+            owner_id=user.owner_id,
             conversation_id=request.conversation_id
         )
 
@@ -108,14 +123,32 @@ def chat(request: ChatRequest):
             status_code=500,
             detail="Unable to process your request."
         ) from error
-
 @app.get("/conversations")
-def conversations():
+def conversations(
+    user: Employee = Depends(get_current_user)
+):
 
-    return list_conversations()
+    return list_conversations(user.owner_id)
 
 
 @app.get("/conversations/{conversation_id}")
-def conversation_messages(conversation_id: str):
+def conversation_messages(
+    conversation_id: str,
+    user: Employee = Depends(get_current_user)
+):
 
-    return get_messages(conversation_id)
+    return get_messages(
+        conversation_id,
+        user.owner_id
+    )
+
+
+@app.get("/me")
+def current_employee(
+    user: Employee = Depends(get_current_user)
+):
+
+    return {
+        "user_id": user.user_id,
+        "department": user.department
+    }
