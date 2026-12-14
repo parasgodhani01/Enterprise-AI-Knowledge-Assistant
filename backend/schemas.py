@@ -7,6 +7,8 @@ class ChatRequest(BaseModel):
 
     question: str = Field(min_length=1, max_length=2000)
 
+    conversation_id: str | None = None
+
 
 class Source(BaseModel):
 
@@ -21,3 +23,4 @@ class ChatResponse(BaseModel):
 
     answer: str
     sources: list[Source]
+    conversation_id: str | None = None

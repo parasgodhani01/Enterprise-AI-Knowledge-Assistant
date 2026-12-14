@@ -6,6 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.schemas import ChatRequest, ChatResponse
 from backend.rag.rag_pipeline import generate_answer
 
+from backend.database.chat_history import (
+    save_conversation,
+    list_conversations,
+    get_messages
+)
+
+from backend.rag.conversation_context import rewrite_question
+from backend.guardrails.input_guard import validate_input
+
 
 logger = logging.getLogger(__name__)
 
@@ -48,23 +57,65 @@ def health_check():
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
 
+    if not validate_input(request.question):
+
+        return {
+            "answer": "I cannot process this request.",
+            "sources": [],
+            "conversation_id": request.conversation_id
+        }
+
     try:
 
+        history = []
+
+        if request.conversation_id:
+            history = get_messages(request.conversation_id)
+
+        standalone_question = rewrite_question(
+            request.question,
+            history
+        )
+
         result = generate_answer(
-            question=request.question,
+            question=standalone_question,
             department="engineering"
         )
 
-        return result
+        conversation_id = save_conversation(
+            question=request.question,
+            answer=result["answer"],
+            sources=result["sources"],
+            conversation_id=request.conversation_id
+        )
+
+        return {
+            **result,
+            "conversation_id": conversation_id
+        }
+
+    except HTTPException:
+        raise
 
     except Exception as error:
 
         logger.error(
-            "RAG request failed: %s",
+            "Chat request failed: %s",
             type(error).__name__
         )
 
         raise HTTPException(
             status_code=500,
-            detail="Unable to generate an answer. Please try again."
+            detail="Unable to process your request."
         ) from error
+
+@app.get("/conversations")
+def conversations():
+
+    return list_conversations()
+
+
+@app.get("/conversations/{conversation_id}")
+def conversation_messages(conversation_id: str):
+
+    return get_messages(conversation_id)
