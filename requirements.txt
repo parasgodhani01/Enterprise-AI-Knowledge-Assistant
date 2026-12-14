@@ -8,3 +8,4 @@ pymupdf
 langchain-text-splitters
 langchain-openai
 tiktoken
+qdrant-client
