@@ -25,3 +25,9 @@ qdrant_storage/
 
 # IDE
 .vscode/
+
+# MLflow
+mlflow.db
+mlflow.db-*
+mlruns/
+mlartifacts/
