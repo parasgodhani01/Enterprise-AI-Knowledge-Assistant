@@ -6,6 +6,9 @@ from backend.vectorstore.qdrant_store import (
     COLLECTION_NAME
 )
 
+from backend.cache.embedding_cache import (
+    cached_query_embedding
+)
 
 embedding_model = OpenAIEmbeddings(
     model="text-embedding-3-small",
@@ -15,8 +18,10 @@ embedding_model = OpenAIEmbeddings(
 
 def search_documents(query, department, top_k=3):
 
-    query_vector = embedding_model.embed_query(query)
-
+    query_vector = cached_query_embedding(
+                                    embedding_model,
+                                    query
+              )
     access_filter = models.Filter(
         should=[
             models.FieldCondition(

@@ -22,6 +22,7 @@ from backend.auth.security import (
     get_current_user
 )
 
+from backend.cache.response_cache import cached_answer
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,11 @@ def chat(
             history
         )
 
-        result = generate_answer(
+        result = cached_answer(
             question=standalone_question,
-            department=user.department
+            department=user.department,
+            owner_id=user.owner_id,
+            conversation_id=request.conversation_id
         )
 
         conversation_id = save_conversation(
