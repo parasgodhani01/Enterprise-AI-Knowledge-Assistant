@@ -31,3 +31,9 @@ mlflow.db
 mlflow.db-*
 mlruns/
 mlartifacts/
+
+# Testing artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
