@@ -37,3 +37,6 @@ mlartifacts/
 .coverage
 htmlcov/
 coverage.xml
+
+# Database backups
+backups/
