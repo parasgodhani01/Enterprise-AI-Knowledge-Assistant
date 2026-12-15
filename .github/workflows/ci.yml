@@ -73,6 +73,12 @@ jobs:
         ports:
           - 6333:6333
 
+          - name: Python dependency security scan
+
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit
+
 
     env:
 
