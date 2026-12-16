@@ -149,6 +149,12 @@ jobs:
         run: |
           python -m pip check
 
+      - name: Python dependency security scan
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+          python -m pip_audit
+
 
       - name: Verify database connectivity
 
@@ -192,8 +198,7 @@ jobs:
 
         if: always()
 
-        uses: actions/upload-artifact@v4
-
+        uses: actions/upload-artifact@v6
         with:
 
           name: backend-test-results
