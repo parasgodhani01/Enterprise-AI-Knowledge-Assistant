@@ -150,6 +150,7 @@ jobs:
           python -m pip check
 
       - name: Python dependency security scan
+      
         run: |
           python -m pip install --upgrade pip
           python -m pip install pip-audit
