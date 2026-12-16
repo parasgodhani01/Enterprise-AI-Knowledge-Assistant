@@ -21,7 +21,7 @@ concurrency:
 jobs:
 
   # ==========================================
-  # JOB 1: Backend Testing and Security
+  # JOB 1: BACKEND TESTING AND SECURITY
   # ==========================================
 
   backend-tests:
@@ -68,14 +68,14 @@ jobs:
 
     env:
 
-      # Temporary CI database
+      # PostgreSQL
       DATABASE_URL: postgresql+psycopg://nexora:ci_test_password@localhost:5432/nexora_test_db
 
-      # Vector database
+      # Qdrant
       QDRANT_URL: http://localhost:6333
       QDRANT_COLLECTION: nexora_knowledge_base
 
-      # Redis configuration
+      # Redis
       REDIS_URL: redis://localhost:6379/0
       CACHE_ENABLED: "true"
       CACHE_TTL_SECONDS: "3600"
@@ -98,43 +98,50 @@ jobs:
 
     steps:
 
+      # Checkout source code
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
           persist-credentials: false
 
+      # Configure Python
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
+      # Install dependencies
       - name: Install Python dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip>=26.2"
           python -m pip install -r requirements.txt
           python -m pip install pytest pytest-cov pytest-mock httpx
 
+      # Check dependency compatibility
       - name: Verify dependencies
         run: |
           python -m pip check
 
-      # Security scanning
+      # Scan Python dependencies
       - name: Python dependency security scan
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade "pip>=26.2"
           python -m pip install --upgrade "setuptools>=84.1.0"
           python -m pip install pip-audit
           python -m pip check
           python -m pip_audit
 
+      # Check PostgreSQL
       - name: Verify database connectivity
         run: |
           python -c "from backend.database.connection import engine; from sqlalchemy import text; conn = engine.connect(); print(conn.execute(text('SELECT 1')).scalar()); conn.close()"
 
+      # Check Redis
       - name: Verify Redis connectivity
         run: |
           python -c "import os, redis; client = redis.from_url(os.environ['REDIS_URL']); assert client.ping(); print('Redis connected')"
 
+      # Check Qdrant
       - name: Verify Qdrant readiness
         run: |
           for attempt in $(seq 1 30); do
@@ -146,6 +153,7 @@ jobs:
           done
           exit 1
 
+      # Automated testing and coverage
       - name: Run Pytest
         run: |
           python -m pytest tests/ \
@@ -157,10 +165,10 @@ jobs:
             --cov-report=html \
             --junitxml=test-results.xml
 
+      # Upload reports
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v6
-
         with:
           name: backend-test-results
 
@@ -172,8 +180,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+
   # ==========================================
-  # JOB 2: Backend Docker Image
+  # JOB 2: BACKEND DOCKER BUILD AND SECURITY
   # ==========================================
 
   backend-docker:
@@ -189,6 +198,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # Build backend image
       - name: Build backend image
         run: |
           docker build \
@@ -196,17 +206,32 @@ jobs:
             -t nexora-backend:ci \
             .
 
+      # Verify installed dependencies
       - name: Verify backend image dependencies
         run: |
           docker run --rm nexora-backend:ci \
             python -c "import fastapi, redis, sqlalchemy, psycopg, jwt, torch, sentence_transformers, qdrant_client, langchain_openai; print('Backend dependencies verified')"
 
+      # Check dependency compatibility inside Docker
+      - name: Check backend image dependency compatibility
+        run: |
+          docker run --rm nexora-backend:ci \
+            python -m pip check
+
+      # Scan actual Docker image Python dependencies
+      - name: Scan backend Docker dependencies
+        run: |
+          docker run --rm --entrypoint sh nexora-backend:ci \
+            -c "python -m venv /tmp/audit && /tmp/audit/bin/pip install -q pip-audit && /tmp/audit/bin/pip-audit --path /usr/local/lib/python3.11/site-packages"
+
+      # Display Docker image information
       - name: Display backend image information
         run: |
           docker images nexora-backend
 
+
   # ==========================================
-  # JOB 3: Frontend Docker Image
+  # JOB 3: FRONTEND DOCKER BUILD AND SECURITY
   # ==========================================
 
   frontend-docker:
@@ -222,6 +247,21 @@ jobs:
         with:
           persist-credentials: false
 
+      # Configure Node.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Scan frontend dependencies
+      - name: Scan frontend dependencies
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high
+
+      # Build frontend Docker image
       - name: Build frontend image
         run: |
           docker build \
@@ -233,6 +273,7 @@ jobs:
             -t nexora-frontend:ci \
             frontend/
 
+      # Verify frontend build
       - name: Verify frontend build
         run: |
           docker run --rm \
@@ -240,6 +281,7 @@ jobs:
             nexora-frontend:ci \
             -c "test -s /usr/share/nginx/html/index.html && echo 'Frontend build verified'"
 
+      # Display Docker image information
       - name: Display frontend image information
         run: |
           docker images nexora-frontend
