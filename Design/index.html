@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AI Assistant • System architecture</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f5fd;--sub:#abbad1;--line:#28354b;--mint:#72e1cb;--accent:#ac9bff;--pad:clamp(18px,2.2vw,44px);font:16px 'Segoe UI',Arial,sans-serif;color:var(--ink);background:#0a101b}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}button{font:inherit;cursor:pointer;background:none;color:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:7px;white-space:nowrap}button:hover{background:#253146}button:disabled{opacity:.32;cursor:default}button:focus-visible{outline:2px solid white;outline-offset:3px}svg{display:block}button svg{width:18px;height:18px}header,nav,.row,footer,.group{display:flex;align-items:center}header,nav,footer,.row{justify-content:space-between}header,nav{border-bottom:1px solid var(--line);background:#0f1726}header{padding:0 var(--pad);height:clamp(60px,8.1vh,90px);flex-shrink:0}.brand{display:flex;align-items:center;gap:14px;font-size:clamp(18px,1.45vw,27px);font-weight:650;letter-spacing:-.5px}.brand svg{width:34px;height:34px}.brand span{font-size:.78em;color:var(--sub);border-left:1px solid #374257;padding-left:17px;font-weight:400;letter-spacing:0}.group{gap:5px;font-size:clamp(14px,1vw,18px)}.switch{display:flex;padding:3px;border-radius:9px;background:#080f1c;border:1px solid var(--line)}.switch button{color:var(--sub);padding:6px 14px}.switch [aria-pressed=true]{background:#29364e;color:white}#full{margin-left:8px;padding:9px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(358px,33vw,640px);flex:1;min-height:0}
+article{display:flex;flex-direction:column;min-width:0;min-height:0}
+nav{padding:6px 1.4vw;background:#0c1320;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
+nav button{padding:9px 12px;font-weight:500}nav [aria-current=true]{background:#202d43;color:#fff}.dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+#zoom{font-variant-numeric:tabular-nums;font-size:13px}#less,#more{font-size:20px;padding:4px 10px}#reset{padding:6px 4px}
+#flow{overflow:auto;min-height:0;flex:1;scrollbar-color:#344561 #0a101b;background:radial-gradient(#1e2a3c .8px,transparent 1px) 0 0/18px 18px}
+#map{width:100%;max-width:clamp(810px,110vh,1350px);height:auto;margin:0 auto;user-select:none}
+.node{cursor:pointer;outline:none}.node .shape{fill:#182438;stroke:#485b76;stroke-width:1.45}.node .title{font-weight:600;font-size:18px;fill:#f4f6ff}.node .caption{font-size:15.5px;fill:#b3c3da}.node .emblem{color:var(--c)}.node.current .shape,.node:focus-visible .shape{stroke:var(--c);stroke-width:2.5;fill:var(--bg)}.node.current .caption{fill:#e4ecfc}.edge{stroke:#8395af;stroke-width:1.8;fill:none;marker-end:url(#arrow)}.edge.both{marker-start:url(#rev)}.edge.lit{stroke:var(--c);stroke-width:2.6;marker-end:url(#lit)}.edge.both.lit{marker-start:url(#litrev)}
+aside{min-height:0;display:flex;flex-direction:column;background:#101929;border-left:1px solid var(--line);--p:clamp(22px,2.25vw,48px)}
+#detail{flex:1;min-height:0;overflow:auto;padding:clamp(20px,3.8vh,60px) var(--p) 16px;scrollbar-color:#354662 transparent}
+.eyebrow,h3{font-size:clamp(11px,.9vw,16px);text-transform:uppercase;font-weight:650;letter-spacing:1.5px}.eyebrow{color:var(--accent)}#pin{padding:6px;color:var(--sub);font-size:13px}#pin[aria-pressed=true]{color:var(--accent);background:#263447}.ico{display:flex;align-items:center;gap:14px;margin:clamp(12px,2.7vh,36px) 0 0}.ico svg{width:clamp(29px,2.3vw,42px);height:auto;color:var(--accent);flex-shrink:0}h2{font-size:clamp(24px,2.1vw,42px);letter-spacing:-.7px;line-height:1.1}h3{margin:clamp(17px,3vh,40px) 0 6px;color:#9eb0cb}p{font-size:clamp(16px,1.23vw,23px);line-height:1.48;color:#e0e8f5}
+#case{background:#182437;border-left:3px solid var(--accent);padding:clamp(14px,1.15vw,24px);border-radius:0 9px 9px 0;margin-top:clamp(18px,3vh,40px)}#case h3{margin-top:0;color:var(--accent)}#case p{font-size:clamp(15px,1.14vw,21px)}
+#bottom{padding:15px var(--p) 20px;border-top:1px solid var(--line)}#hint{font-size:clamp(13px,.99vw,18px);color:#aabbd3;line-height:1.4;margin-bottom:14px}
+footer{gap:8px}footer button{padding:10px 14px;border:1px solid #3b4c65;font-size:clamp(14px,1.05vw,18px);font-weight:600}#next{background:var(--accent);color:#0b1020;border:0}#next:hover{filter:brightness(1.09)}#num{color:#a8b9d0;font-size:14px;font-variant-numeric:tabular-nums}#prev svg{transform:rotate(180deg)}
+@media(max-height:750px){#detail{padding-top:14px}.ico{margin-top:8px}h2{font-size:25px}h3,#case{margin-top:16px}p,#case p{font-size:16px;line-height:1.4}#bottom{padding-top:10px;padding-bottom:10px}#hint{margin-bottom:7px}}
+@media(max-width:1100px){nav{padding:6px}.group{gap:2px}nav button{padding:8px}#pin span{display:none}#detail{padding-left:20px;padding-right:20px}}
+@media(max-width:945px){.brand span,#zoom{display:none}}
+@media(max-width:770px){main{grid-template-columns:1fr;grid-template-rows:55% 45%}header{height:48px;padding:0 10px}.brand{font-size:16px;gap:6px}.brand svg{width:25px}.switch button{padding:4px 8px}#full{margin:0;padding:4px}nav{padding:4px;justify-content:center}nav button{font-size:13px;padding:6px}#flow{background-size:14px 14px}aside{border-top:1px solid var(--line);--p:16px}#detail{padding:10px 16px}#hint{display:none}#bottom{padding:6px 16px}footer button{padding:6px 12px}.ico{margin:2px 0 6px}h2{font-size:21px}.ico svg{width:21px}h3{margin:10px 0 3px}p,#case p{font-size:15px}#case{margin-top:10px;padding:9px}.eyebrow{font-size:10px}#pin{padding:2px}}
+</style></head>
+<body>
+<header>
+<h1 class="brand"><svg viewBox="0 0 36 36" fill="none" stroke="#aa98ff" stroke-width="2.5" stroke-linejoin="round"><rect x="12" y="3" width="12" height="9" rx="2"/><path d="M18 12v6M7 24v-6h22v6"/><g stroke="#6ce0cb"><rect x="2" y="24" width="10" height="9" rx="2"/><rect x="24" y="24" width="10" height="9" rx="2"/></g></svg>AI Assistant <span>System architecture</span></h1>
+<div class="group"><div class="switch"><button id="simple" aria-pressed="true">Simple</button><button id="tech" aria-pressed="false">Technical</button></div><button id="full" title="Full screen" aria-label="Full screen"></button></div>
+</header>
+<main>
+<article>
+<nav aria-label="Diagram sections"><div class="group"><button id="sec0" style="--c:#b5a2ff"><i class="dot"></i>Documents</button><button id="sec1" style="--c:#72e1cb"><i class="dot"></i>Questions</button><button id="sec2" style="--c:#ffc480"><i class="dot"></i>Operations</button></div><div class="group" id="zoom"><button id="less" aria-label="Zoom out">−</button><button id="reset" title="Reset zoom">100%</button><button id="more" aria-label="Zoom in">+</button></div></nav>
+<div id="flow"><svg xmlns="http://www.w3.org/2000/svg" id="map" viewBox="0 0 820 2510" role="group" aria-label="Interactive system flowchart"></svg></div>
+</article>
+<aside aria-label="Step explanation">
+<div id="detail">
+<div class="row"><div class="eyebrow" id="chapter"></div><button id="pin" title="Pin this explanation" aria-pressed="false"></button></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="ico"><div id="symbol"></div><h2 id="name"></h2></div>
+<h3>What it does</h3><p id="what"></p>
+<h3 id="howLabel">How it works</h3><p id="how"></p>
+<div id="case"><h3 id="exampleLabel">Example</h3><p id="example"></p></div>
+</div></div>
+<div id="bottom"><p id="hint"></p><footer><button id="prev"></button><span id="num"></span><button id="next"></button></footer></div>
+</aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const glyph={
+file:'M6 2h8l5 5v15H5V2z M14 2v6h5 M8 12h8M8 16h6',
+read:'M3 8V3h5M16 3h5v5M3 16v5h5m8 0h5v-5M7 8h10M7 12h10M7 16h6',
+cut:'M4 3h16v6H4zM4 15h16v6H4zM2 12h2m3 0h2m3 0h2m3 0h2m3 0h.1',
+vector:'M3 12v1m4-6v10m5-14v18m5-13v8m4-6v4',
+db:'M3 6a9 3.5 0 0 0 18 0a9 3.5 0 0 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0',
+chat:'M6 3h12q3 0 3 3v9q0 3-3 3h-8l-6 4v-4q-2-1-2-3V7q0-4 4-4M7 9h9M7 13h6',
+lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14q1 0 1 2v8q0 1-2 1H6q-2 0-2-1v-8q0-2 1-2M12 14v3',
+api:'M13 2 4 14h7l-1 8 10-13h-8z',
+history:'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
+cache:'M2 7 12 2 22 7 12 12zM2 12l10 5 10-5M2 17l10 5 10-5',
+search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6M10 7v6',
+rank:'M3 6h11M3 12h8M3 18h5M18 20V4m-4 4 4-4 4 4',
+spark:'M10 4q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9z M19 1v7M15.5 4.5h7',
+shield:'M12 2Q8 5 4 5v7q0 6 8 10 8-4 8-10V5q-4 0-8-3zM8 12l3 3 5-6',
+book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M16 10h3m-3 4h3',
+box:'M2.5 7 12 2l9.5 5v10L12 22l-9.5-5zM2.5 7 12 12l9.5-5M12 12v10M7 4.5l10 5',
+test:'M9 3H5v18h14V3h-4M9 2h6v4H9zM8 13l3 3 5-6',
+git:'M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 8v8M19 9q0 7-11 9',
+graph:'M3 3v18h18M7 15l5-6 4 3 5-7M16 5h5v5',
+cursor:'M4 3l16 8-7 2-3 7z',
+full:'M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6',
+exit:'M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6',
+play:'M6 3v18l14-9z',next:'M3 12h17m-7-7 7 7-7 7',pin:'M14 3l7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
+const data=[
+// icon, name, action, role, simple explanation, technical detail, application example
+['file','Policy PDFs','Source documents','These files contain the rules employees ask about.','Each file has a record that says who owns it, who can read it and which version is current.','The document manifest maps each PDF to a document ID, owner, department, access level, version and file hash. The pipeline preserves these fields for search.','Of 50 sample policies, 40 are open to all employees. Each of five departments has two more for its own staff.'],
+['read','PyMuPDF','Read each page','This Python library extracts text from PDF pages.','It reads one page at a time. The app keeps the page number with the words so readers can check the original.','The loader uses PyMuPDF to extract page text. Preprocessing cleans up repeated headers and whitespace while keeping the page number and document ID.','Page 1 of the refund policy gives the deadline. Page 2 explains how to handle a request.'],
+['cut','LangChain','Split into passages','LangChain helps break long pages into smaller passages the app can search.','Nearby passages share a little text. That helps keep an important sentence in context when the text splits.','The recursive text splitter targets 250 tokens per passage and 40 tokens of overlap within a page. The run produced 121 passages from 100 pages.','A passage about refund eligibility keeps its link to the original policy and page.'],
+['vector','Embeddings','Encode meaning','An embedding is a list of numbers that represents the meaning of a passage.','An OpenAI model converts passages and questions into numbers. The app can then find similar ideas even if people use different words.','OpenAI’s text-embedding-3-small produced a 1,536-dimensional vector for each passage. New questions use the same model so the vectors are comparable.','“Can I get my money back?” can match a passage that uses the word “refund.”'],
+['db','Qdrant','Store and search','Qdrant is the database that helps the assistant find passages with similar meanings.','It keeps each passage alongside its numbers, page and access rules. The app can search just the documents an employee is allowed to read.','Each of the 121 indexed points includes a vector and metadata. The semantic search compares a query vector with allowed points using cosine similarity.','The refund policy is available to every signed-in employee. Its document ID is SUP-001.'],
+['chat','React','Ask a question','React builds the chat window where employees ask questions and read answers.','The browser sends the question to the backend. It displays the reply, along with the supporting document and page number.','The React and TypeScript interface uses Vite and Tailwind CSS. The browser sends the signed-in user’s token and question to the FastAPI backend.','An employee types “What is our refund policy?” and presses Send.'],
+['lock','AWS Cognito','Sign in','Cognito checks who is signing in. The app uses that identity to decide what the person can read.','At sign-in, Cognito issues a digital pass. The backend checks it when a question arrives and uses the employee’s group to apply access rules.','Cognito issues a signed token at login. The backend validates the token and reads trusted group information. The app applies the document access policy.','An HR employee can read the shared IT password guide. An IT-only procedure is available to IT staff.'],
+['api','FastAPI','Check the request','FastAPI connects the chat window to the code that finds and answers questions.','The backend checks the request and the employee’s permissions before it looks for evidence. It sends the answer and sources back to the browser.','The API validates the incoming request and token. For regular employees, allowed documents are shared with everyone or restricted to their own department.','The customer refund policy is shared. A Support-only procedure is available to Support staff.'],
+['history','PostgreSQL','Chat history','PostgreSQL stores past conversations so employees can return to them.','When someone asks a follow-up, the app can read recent messages from that conversation to understand the missing context.','The backend uses SQLAlchemy to read and write messages for the current user and conversation. Recent turns can help turn a follow-up into a standalone search query.','After a refund question, “What about renewals?” means “What refund rules apply to renewals?”'],
+['cache','Redis','Check the cache','Redis keeps reusable results in memory so repeated questions can be faster.','If a saved answer is still valid for this employee, the app can use it immediately. Otherwise, it searches the documents. Follow-ups use the conversation instead.','The app caches query embeddings and eligible responses separately. Response keys include access context and version information. Follow-ups bypass response caching.','An eligible repeat of the refund question can skip search and generation. A first-time question takes the search path.'],
+['search','Hybrid search','Find passages','The app searches by meaning and by exact words, then combines the results.','Qdrant finds similar ideas. A keyword search called BM25 looks for exact terms. Together they help with everyday wording and precise policy names.','The semantic branch uses a query embedding. BM25 ranks indexed text by keyword relevance. Reciprocal rank fusion combines both ranked lists by position.','“Money back” is a meaning match. “SUP-001” is a precise keyword match.'],
+['rank','Reranker','Choose evidence','The reranker takes a closer look at the passages the search found.','It reads the question together with each passage to see which ones answer it most directly. The best matches go to the language model.','A cross-encoder jointly scores the query and each candidate. The pipeline keeps up to three leading passages. This adds processing time, so page relevance matters.','The first search put processing steps above the refund deadline. Reranking can move the rule on page 1 higher.'],
+['spark','OpenAI GPT','Draft an answer','The language model turns the selected policy passages into a readable answer.','The app gives the model the question and the relevant text. It asks for an answer based on those passages and for sources the employee can check.','The RAG pipeline uses LangChain to combine the question and retrieved passages in a prompt. The chat model generates an answer with references to the supplied evidence.','The answer should distinguish 14 calendar days to request a refund from five business days to process it after approval.'],
+['shield','Guardrails','Check evidence','The assistant should say when it cannot find support for an answer.','The app checks whether the available passages support the reply. If they do not, the employee should see a message explaining the limit.','Input checks and permission filters run earlier. Output checks look for support in the retrieved context and valid citations. These checks can still miss errors.','A question about the capital of France received a message saying that the company documents lacked enough information.'],
+['book','Cited answer','Show the source','The employee sees a short answer and the pages used to support it.','The chat shows which document to open and which page to check. A person still reviews the request and decides whether to approve it.','FastAPI returns the answer and source records. The UI displays the title, document ID and page. These references let users verify the answer in the original PDF.','Customers may request a refund within 14 calendar days of their first monthly subscription purchase, subject to review. Customer Refund Policy, page 1.'],
+['box','Docker Compose','Local services','Docker Compose starts the five services that run the app on your laptop.','It starts the website, the backend and three data stores together. The live app also uses Cognito and OpenAI over the internet.','Compose runs the frontend, FastAPI, PostgreSQL, Qdrant and Redis on a private container network. Named volumes preserve database files between restarts.','The website uses port 5173 and the API uses port 8000. This diagram is independent and works offline.'],
+['test','pytest','Automated tests','pytest runs repeatable checks on the Python code.','A test gives a function an input and compares its result with what should happen. This helps catch unexpected changes while building the app.','Unit tests check individual functions. Integration tests check how components work together. The separate RAG evaluation measures answer quality.','A useful access test checks that an HR employee can read the password guide but cannot read an IT-only procedure.'],
+['git','GitHub Actions','Code checks','GitHub Actions runs automated checks when project code changes.','A workflow tells GitHub which tests and build checks to run. Its results help the developer find problems before using the changes.','The continuous integration workflow describes build, test and dependency checks in YAML. The application runs locally through Docker Compose.','A dependency scan flagged outdated Python packages during development.'],
+['graph','MLflow','Evaluate results','MLflow records test results so you can compare different versions of the assistant.','The evaluation scripts ask sample questions and check the answers and sources. They also measure how long each response takes and estimate its cost.','Separate MLflow runs track retrieval, answer quality, citation precision, access behavior, cache performance and token cost. The tests used synthetic policies.','In the local behavior tests, the assistant passed 19 of 20 cases. One procedure answer failed even though its permission check passed.']
+];
+glyph.keyword='M5 5h15M5 11h10M5 17h6M15 17h6m-3-3v6';
+glyph.merge='M5 3v4q0 5 7 5t7-5V3M12 12v9m-4-4 4 4 4-4';
+glyph.no='M12 4a8 8 0 1 1-.1 0M12 9v4m0 3v.2';
+const bm=['keyword','BM25 keyword index','','BM25 helps find passages that contain the words someone typed.','The index records which passages contain each word. A rare term can be a strong clue that a passage is relevant.','BM25 scores terms using their frequency in the passage, their rarity across the collection and the length of the passage.','A search for “refund” can find the exact word in the Customer Refund Policy.'];
+const dense=['vector','Semantic matches','','This search finds passages that express an idea in different words.','The app converts the question into a list of numbers and asks Qdrant to find similar passages the employee can read.','The query uses the same embedding model as the passages. Qdrant compares vectors using cosine similarity within the permitted set.','“Can I get my money back?” can match “Customers may request a refund.”'];
+const kw=['keyword','Keyword matches','','This search looks for the actual words in the question.','BM25 ranks passages by how well they match the search terms. Only passages the employee can read are eligible.','The keyword branch uses BM25 over the indexed text. It complements vector search for names, identifiers and precise language.','The words “refund” and “renewals” help locate the section about subscription renewals.'];
+const fuse=['merge','Reciprocal rank fusion','','This step turns two lists of search results into one shortlist.','Each search gives more credit to passages near the top of its list. A passage that ranks well in both can move up.','Reciprocal rank fusion adds 1 / (k + rank) for each list that contains a passage. This combines positions even when the raw scores use different scales.','The refund policy can rank highly for both the phrase “money back” and the exact word “refund.”'];
+const enough=['shield','Evidence check','','The assistant checks whether the available passages support an answer.','If the allowed documents cover the question, the assistant can draft a reply. Otherwise it should explain what it could not find.','This decision represents the evidence guardrails. A high search ranking alone does not establish that a passage answers the question.','Page 1 states the refund deadline. A passage about recording a ticket alone would not establish that deadline.'];
+const no=['no','Insufficient evidence','','The assistant tells the employee when the available documents cannot answer a question.','It explains the gap without inventing a policy or revealing details from restricted documents.','The fallback response applies when authorized evidence is insufficient. The evaluation includes both out-of-scope questions and access restrictions.','When asked for the capital of France, the assistant said it could not find enough information in the company documents.'];
+const base=data;
+base[0][1]='PDFs and manifest';base[1][4]='It reads one page at a time and keeps track of each page number. Readers can then check the original source.';
+base[2][1]='LangChain text splitter';base[3][1]='OpenAI embeddings';
+base[4][6]='The database holds 121 searchable passages. Each one keeps a link to its source, such as page 1 of the refund policy.';
+base[5][1]='React and TypeScript';base[6][6]='An HR employee can read the shared IT password guide. An IT-only procedure stays restricted to IT staff.';
+base[7][6]='An HR employee can read all 40 shared policies plus the two HR-only policies. That makes 42 of the 50 sample documents.';
+base[10]=['search','Access filter','','The app limits the search to documents the employee is allowed to read.','It compares the employee’s department with the access label on each document. Shared documents are available across departments.','For a regular employee, the rule allows all_employees or a department_restricted document with a matching department. Both retrieval paths must respect it.','HR and Engineering can both read the refund policy. Only Engineering can use an Engineering-only rollback procedure.'];
+base[11][1]='Cross-encoder reranker';
+base[12][1]='Answer and citations';
+base[12][4]='OpenAI GPT uses the selected passages to draft the answer. The app checks the citations against the evidence.';
+base[14][6]='Customers may request a refund within 14 calendar days of their initial monthly subscription purchase, subject to review. See Customer Refund Policy, page 1.';
+const colors=['#b5a2ff','#72e1cb','#ffc480'],fills=['#2c2849','#14383d','#3e3025'];
+const sectionNames=['Document preparation','Answering a question','Testing and operations'];
+// ID, center, dimensions, node label, explanation, shape
+const rows=[
+['pdf',410,124,300,68,'PDFs and manifest','Collect company policies',base[0]],
+['read',410,229,300,68,'PyMuPDF','Extract text by page',base[1]],
+['cut',410,334,300,68,'LangChain','Split text and keep access rules',base[2]],
+['vec',245,463,272,72,'OpenAI embeddings','Represent meaning',base[3]],
+['bm',575,463,272,72,'BM25 keyword index','Index the words',bm],
+['qd',245,578,218,84,'Qdrant','Store vectors',base[4],'db'],
+['ui',292,793,270,70,'React + TypeScript','Ask a question',base[5]],
+['auth',615,793,222,70,'AWS Cognito','Sign in',base[6]],
+['api',292,914,270,72,'FastAPI','Verify identity and access',base[7]],
+['db',615,914,222,90,'PostgreSQL','Chat history',base[8],'db'],
+['cache',292,1050,310,134,'Redis','Reuse an answer?',base[9],'choice'],
+['search',292,1210,326,74,'Search allowed documents','Apply access rules',base[10]],
+['dense',238,1348,264,74,'Semantic matches','Search by meaning',dense],
+['kw',556,1348,264,74,'Keyword matches','Search by wording',kw],
+['merge',397,1484,336,76,'Reciprocal rank fusion','Combine both lists',fuse],
+['rank',397,1604,336,76,'Cross-encoder','Rerank the passages',base[11]],
+['check',397,1752,320,136,'Enough evidence?','',enough,'choice'],
+['write',238,1910,278,82,'OpenAI GPT','Draft and check citations',base[12]],
+['stop',556,1910,270,82,'Explain the gap','Insufficient evidence',no],
+['reply',397,2050,334,78,'Return the response','Show sources when available',base[14]],
+['docker',242,2288,282,82,'Docker Compose','Run local services',base[15]],
+['test',578,2288,282,82,'pytest','Test the code',base[16]],
+['git',242,2410,282,82,'GitHub Actions','Run automated checks',base[17]],
+['ml',578,2410,282,82,'MLflow','Compare evaluation runs',base[18]]
+];
+const sec=i=>i<6?0:i<20?1:2;
+const num=n=>String(n).padStart(2,'0');
+const map=$('map'),flow=$('flow');
+function frame(y,h,i,title){
+ return '<rect x="72" y="'+y+'" width="676" height="'+h+'" rx="18" stroke="#34445c" stroke-width="1.4" fill="#0e1828"/><g transform="translate(410 '+(y+40)+')"><text font-size="21" font-weight="600" fill="'+colors[i]+'" text-anchor="middle">'+num(i+1)+'　'+title+'</text></g>'
+}
+function box(r,i){
+ const [id,x,y,w,h,title,caption,a,type]=r, k=sec(i),l=w/2,t=h/2;
+ let shape='<rect class="shape" x="'+(-l)+'" y="'+(-t)+'" width="'+w+'" height="'+h+'" rx="10"/>';
+ if(type==='db')shape='<path class="shape" d="M-'+l+' '+(-t+13)+'a'+l+' 13 0 0 1 '+w+' 0v'+(h-26)+'a'+l+' 13 0 0 1 -'+w+' 0z M-'+l+' '+(-t+13)+'a'+l+' 13 0 0 0 '+w+' 0"/>';
+ if(type==='choice')shape='<path class="shape" stroke-linejoin="round" d="M0 -'+t+'L'+l+' 0 0 '+t+' -'+l+' 0Z"/>';
+ let db=type==='db',emblem=type?'':'<g class="emblem" transform="translate('+(-l+15)+' -12)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyph[a[0]]+'"/></g>';
+ const start=-l+50,anchor=type?'middle':'start',tx=type?0:start;
+ return '<g id="n-'+id+'" class="node" role="button" tabindex="0" aria-label="'+title+' '+caption+'" aria-controls="detail" style="--c:'+colors[k]+';--bg:'+fills[k]+'" transform="translate('+x+' '+y+')">'+shape+emblem+'<g text-anchor="'+anchor+'"><text class="title" x="'+tx+'" y="'+(caption?db?2:-4:6)+'">'+title+'</text><text class="caption" x="'+tx+'" y="'+(db?22:18)+'">'+caption+'</text></g></g>'
+}
+const edges=[
+['pdf','read','M410 158V191'],['read','cut','M410 263V296'],
+['cut','vec','M377 368V386Q377 396 367 396H255Q245 396 245 406V423'],
+['cut','bm','M443 368V386Q443 396 453 396H565Q575 396 575 406V423'],
+['vec','qd','M245 499V532'],
+['qd','dense','M245 620V655Q245 665 235 665H54Q44 665 44 675V1338Q44 1348 54 1348H102','index'],
+['bm','kw','M575 499V655Q575 665 585 665H766Q776 665 776 675V1338Q776 1348 766 1348H735Q721 1328 707 1348H692','index'],
+['ui','auth','M431 793H500','both'],['ui','api','M292 828V874'],
+['api','db','M431 914H500','both'],['api','cache','M292 950V979'],
+['cache','search','M292 1117V1169'],['cache','reply','M447 1050H710Q721 1050 721 1061V2039Q721 2050 710 2050H568','reuse'],
+['search','dense','M238 1247V1307'],['search','kw','M346 1247V1268Q346 1279 357 1279H545Q556 1279 556 1290V1307'],
+['dense','merge','M238 1385V1404Q238 1415 249 1415H355Q366 1415 366 1426V1442'],
+['kw','merge','M556 1385V1404Q556 1415 545 1415H439Q428 1415 428 1426V1442'],
+['merge','rank','M397 1522V1562'],['rank','check','M397 1642V1680'],
+['check','write','M237 1752H220Q209 1752 209 1763V1865'],
+['check','stop','M557 1752H574Q585 1752 585 1763V1865'],
+['write','reply','M238 1951V1970Q238 1981 249 1981H355Q366 1981 366 1992V2007'],
+['stop','reply','M556 1951V1970Q556 1981 545 1981H439Q428 1981 428 1992V2007']
+];
+const marks=['arrow','rev','lit','litrev'].map((id,i)=>'<marker id="'+id+'" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" refX="'+(i%2?1:9)+'" refY="5" orient="auto"><path fill="'+(i<2?'#8da1bd':'#dfebff')+'" d="'+(i%2?'M10 0L0 5L10 10Z':'M0 0L10 5L0 10Z')+'"/></marker>').join('');
+const lines=edges.map(([a,b,d,type])=>'<path class="edge '+(type||'')+'" d="'+d+'" '+(type==='index'?'stroke-dasharray="7 5" style="stroke:#9483ce"':type==='reuse'?'style="stroke:#55b9ae"':'')+'/>').join('');
+function label(x,y,txt,c='#b9c7da'){return '<text x="'+x+'" y="'+y+'" font-size="16" fill="'+c+'" text-anchor="middle" font-weight="600">'+txt+'</text>'}
+map.innerHTML='<defs>'+marks+'</defs>'+frame(18,626,0,'Preparing the documents')+frame(687,1438,1,'Answering a question')+frame(2160,330,2,'Testing and operations')+lines+
+label(466,779,'Login')+label(466,900,'History')+label(371,1150,'No or bypass')+label(560,1036,'Yes • reuse answer','#72e1cb')+label(244,1817,'Yes','#72e1cb')+label(617,1817,'No','#ffbb93')+label(632,2035,'Cached','#72e1cb')+
+'<g transform="translate(31 1000) rotate(-90)">'+label(0,0,'Qdrant vectors','#b5a2ff')+'</g><g transform="translate(799 1000) rotate(-90)">'+label(0,0,'BM25 index','#b5a2ff')+'</g>'+rows.map(box).join('');
+const nodes=Array.from(map.querySelectorAll('.node')),wires=Array.from(map.querySelectorAll('.edge'));
+let current=0,locked=false,technical=false,zoom=1,paused=false;
+const mobile=()=>window.matchMedia('(max-width:770px)').matches;
+const reduce=()=>window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+function display(i){
+ current=i;
+ const k=sec(i),[id,x,y,w,h,t,c,d]=rows[i];
+ document.documentElement.style.setProperty('--accent',colors[k]);
+ $('chapter').textContent=sectionNames[k];
+ $('symbol').innerHTML=icon(d[0]);$('name').textContent=d[1];$('what').textContent=d[3];
+ $('howLabel').textContent=technical?'Technical details':'How it works';$('how').textContent=d[technical?5:4];
+ $('exampleLabel').textContent=i===18?'If evidence is missing':i===17?'If evidence is sufficient':k===2?'In this project':'Example';
+ $('example').textContent=d[6];$('num').textContent=num(i+1)+' / '+rows.length;
+ $('prev').disabled=i===0;$('next').innerHTML=(i===rows.length-1?'Restart':'Next')+icon('next');
+ $('tech').setAttribute('aria-pressed',String(technical));$('simple').setAttribute('aria-pressed',String(!technical));
+ $('pin').setAttribute('aria-pressed',String(locked));$('pin').innerHTML=icon('pin')+'<span>'+(locked?'Unpin':'Pin')+'</span>';
+ $('pin').title=locked?'Unpin explanation':'Pin this explanation';$('pin').setAttribute('aria-label',$('pin').title);
+ $('hint').textContent=locked?'Pinned. Press Esc to explore again.': 'Hover over a box or use ← and → to follow the diagram.';
+ nodes.forEach((n,j)=>{n.classList.toggle('current',j===i);n.setAttribute('aria-pressed',String(locked&&j===i))});
+ edges.forEach(([a,b],j)=>{wires[j].classList.toggle('lit',a===id||b===id);wires[j].style.setProperty('--c',colors[k])});
+ $('detail').scrollTop=0;
+}
+function setSection(k){for(let j=0;j<3;j++)$('sec'+j).setAttribute('aria-current',String(j===k))}
+function center(i,top=false){
+ const r=nodes[i].getBoundingClientRect(),pane=flow.getBoundingClientRect(),scale=map.getBoundingClientRect().width/820;
+ const offset=top?Math.min(128*scale,pane.height/2):pane.height*.43;
+ flow.scrollTo({top:flow.scrollTop+r.top+r.height/2-pane.top-offset,left:flow.scrollLeft+r.left+r.width/2-pane.left-pane.width/2,behavior:reduce()?'auto':'smooth'});
+}
+function jump(i,top=false){paused=true;locked=false;display(i);setSection(sec(i));center(i,top)}
+function move(d){if(current+d>=0)jump((current+d)%rows.length)}
+function pin(i){paused=false;locked=!(locked&&i===current);display(i)}
+function preview(i){if(!locked&&!paused&&current!==i)display(i)}
+nodes.forEach((n,i)=>{
+ n.onpointerenter=e=>{if(e.pointerType!=='touch')preview(i)};
+ n.onpointermove=e=>{if(e.pointerType!=='touch'&&(e.movementX||e.movementY)){paused=false;preview(i)}};
+ n.onclick=()=>pin(i);
+ n.onfocus=()=>{if(n.matches(':focus-visible')&&!locked){paused=false;display(i)}};
+ n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pin(i)}}
+});
+flow.addEventListener('scroll',()=>{
+ const y=(flow.scrollTop+flow.clientHeight*.4)*820/map.getBoundingClientRect().width;
+ setSection(y<674?0:y<2140?1:2)
+});
+flow.addEventListener('wheel',()=>{paused=false},{passive:true});
+[0,6,20].forEach((i,k)=>{$('sec'+k).onclick=()=>jump(i,true)});
+$('pin').onclick=()=>pin(current);
+$('simple').onclick=()=>{technical=false;display(current)};$('tech').onclick=()=>{technical=true;display(current)};
+$('prev').innerHTML=icon('next')+'Previous';$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='Escape'){locked=false;paused=false;display(current)}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}
+});
+function resize(z){
+ zoom=Math.min(1.8,Math.max(.6,Math.round(z*10)/10));
+ map.style.width=zoom*100+'%';map.style.maxWidth='clamp('+810*zoom+'px,'+110*zoom+'vh,'+1350*zoom+'px)';
+ $('reset').textContent=Math.round(zoom*100)+'%';$('less').disabled=zoom<=.6;$('more').disabled=zoom>=1.8;
+ paused=true;center(current)
+}
+$('reset').onclick=()=>resize(1);$('less').onclick=()=>resize(zoom-.2);$('more').onclick=()=>resize(zoom+.2);
+if(!document.fullscreenEnabled)$('full').style.display='none';
+$('full').innerHTML=icon('full');
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').title='Use F11 for full screen'}};
+document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('full').innerHTML=icon(on?'exit':'full');$('full').title=on?'Exit full screen':'Full screen';$('full').setAttribute('aria-label',$('full').title);center(current)});
+display(0);setSection(0);
+</script>
+</body></html>

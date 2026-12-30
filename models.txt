@@ -1,0 +1,5 @@
+Model	
+OpenAI  - GPT-5.4-mini	Generates answers using retrieved company documents.
+OpenAI text-embedding-3-small	- Converts documents and questions into 1,536-dimensional vectors.
+Hugging Face Cross-Encoder	-  - Reranks retrieved passages based on relevance.
+OpenAI GPT-5.4-mini	Acts as an LLM judge to evaluate answer correctness, relevance and faithfulness.
